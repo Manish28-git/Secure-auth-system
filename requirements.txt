@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+SQLAlchemy
+python-jose[cryptography]
+passlib[bcrypt]
+pyotp
+qrcode
+cryptography
+python-dotenv
+httpx
+pytest
