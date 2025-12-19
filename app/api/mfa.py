@@ -45,7 +45,8 @@ def enroll_mfa(
     encrypted_secret = encrypt_secret(secret)
 
     # Get or create MFA record
-    mfa = db.query(models.MFA).get(user.id)
+    mfa = db.query(models.MFA).filter_by(user_id=user.id).first()
+
     if not mfa:
         mfa = models.MFA(user_id=user.id)
 
@@ -86,14 +87,27 @@ def verify_mfa(
 ):
     user = current_user
 
-    mfa = db.query(models.MFA).get(user.id)
+    mfa = db.query(models.MFA).filter_by(user_id=user.id).first()
     if not mfa or not mfa.totp_secret_enc:
         raise HTTPException(status_code=400, detail="MFA not enrolled")
 
     secret = decrypt_secret(mfa.totp_secret_enc)
     totp = pyotp.TOTP(secret)
 
-    if not totp.verify(payload.code, valid_window=1):
+    print("USER ID:", user.id)
+    print("ENCRYPTED SECRET IN DB:", mfa.totp_secret_enc)
+
+    secret = decrypt_secret(mfa.totp_secret_enc)
+
+    print("DECRYPTED SECRET:", secret)
+
+    totp = pyotp.TOTP(secret)
+
+    print("SERVER OTP NOW:", totp.now())
+    print("USER OTP:", payload.code)
+
+
+    if not totp.verify(str(payload.code), valid_window=1):
         log_event(db, "mfa_verify_failed", user_id=user.id)
         raise HTTPException(status_code=400, detail="Invalid OTP")
 
@@ -155,3 +169,15 @@ def verify_login_mfa(
     log_event(db, "mfa_login_success", user_id=user.id)
 
     return tokens
+
+@router.get("/status")
+def mfa_status(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    mfa = db.query(models.MFA).filter_by(user_id=current_user.id).first()
+
+    return {
+        "mfa_enabled": bool(mfa and mfa.is_totp_enabled)
+    }
+

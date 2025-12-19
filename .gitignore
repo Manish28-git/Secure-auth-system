@@ -3,12 +3,21 @@ __pycache__/
 *.pyc
 env/
 venv/
+.venv/
 
-# Environment variables
+# Environment
 .env
 
 # Database
-*.sqlite3
+*.db
+
+# Node
+secure-auth-frontend/node_modules/
+secure-auth-frontend/build/
 
 # OS
 .DS_Store
+
+# IDE
+.vscode/
+.idea/
